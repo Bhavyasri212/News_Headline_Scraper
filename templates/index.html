@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BBC News Scraper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-100 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="bg-blue-600 text-white py-6 shadow-md">
+      <div class="container mx-auto text-center">
+        <h1 class="text-3xl font-bold">📰 BBC News Headlines</h1>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 container mx-auto px-4 py-6">
+      <!-- Scrape Button -->
+      <div class="text-center mb-6">
+        <button
+          id="scrapeBtn"
+          class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded shadow transition duration-300"
+        >
+          Scrape Latest Headlines
+        </button>
+        <div id="loader" class="mt-2 hidden text-gray-600 font-medium">
+          ⏳ Scraping...
+        </div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="mb-6">
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Search headlines..."
+          class="w-full p-3 rounded border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
+      <!-- Section Tabs -->
+      <div class="flex space-x-2 mb-6 overflow-x-auto" id="sectionTabs">
+        <button
+          class="tab-btn bg-white text-black px-4 py-2 rounded shadow hover:bg-blue-100"
+          data-section="All"
+        >
+          All
+        </button>
+        <button
+          class="tab-btn bg-white text-black px-4 py-2 rounded shadow hover:bg-blue-100"
+          data-section="Home"
+        >
+          Home
+        </button>
+        <button
+          class="tab-btn bg-white text-black px-4 py-2 rounded shadow hover:bg-blue-100"
+          data-section="World"
+        >
+          World
+        </button>
+        <button
+          class="tab-btn bg-white text-black px-4 py-2 rounded shadow hover:bg-blue-100"
+          data-section="Technology"
+        >
+          Technology
+        </button>
+        <button
+          class="tab-btn bg-white text-black px-4 py-2 rounded shadow hover:bg-blue-100"
+          data-section="Science"
+        >
+          Science
+        </button>
+        <button
+          class="tab-btn bg-white text-black px-4 py-2 rounded shadow hover:bg-blue-100"
+          data-section="Business"
+        >
+          Business
+        </button>
+      </div>
+
+      <!-- Headlines Grid -->
+      <div
+        id="headlinesContainer"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+      >
+        <!-- Headline cards will be injected here -->
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-200 text-center py-4">
+      <p class="text-gray-700">&copy; 2025 BBC News Scraper</p>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+      const scrapeBtn = document.getElementById("scrapeBtn");
+      const loader = document.getElementById("loader");
+      const container = document.getElementById("headlinesContainer");
+      const searchInput = document.getElementById("searchInput");
+      let headlines = [];
+
+      function renderHeadlines(filterSection = "All", searchTerm = "") {
+        container.innerHTML = "";
+        const filtered = headlines.filter(
+          (h) =>
+            (filterSection === "All" || h.Section === filterSection) &&
+            h.Title.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+        if (filtered.length === 0) {
+          container.innerHTML = `<p class="col-span-full text-gray-500 text-center">No headlines found.</p>`;
+          return;
+        }
+        filtered.forEach((h) => {
+          container.innerHTML += `
+                    <div class="bg-white rounded shadow p-4 hover:shadow-lg transition duration-300">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1 rounded">${h.Section}</span>
+                            <span class="text-gray-400 text-xs">${h.Scraped_At}</span>
+                        </div>
+                        <h2 class="font-bold mb-2">${h.Title}</h2>
+                        <a href="${h.Link}" target="_blank" class="text-blue-600 hover:underline">Read More</a>
+                    </div>
+                `;
+        });
+      }
+
+      scrapeBtn.addEventListener("click", () => {
+        loader.classList.remove("hidden");
+        fetch("/scrape")
+          .then((res) => res.json())
+          .then((data) => {
+            loader.classList.add("hidden");
+            headlines = data;
+            renderHeadlines();
+          })
+          .catch((err) => {
+            loader.classList.add("hidden");
+            alert("Error scraping headlines!");
+            console.error(err);
+          });
+      });
+
+      // Search filter
+      searchInput.addEventListener("input", () => {
+        renderHeadlines(
+          document.querySelector(".tab-btn.active")?.dataset.section || "All",
+          searchInput.value
+        );
+      });
+
+      // Section tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".tab-btn")
+            .forEach((b) =>
+              b.classList.remove("bg-blue-400", "text-black", "active")
+            );
+          btn.classList.add("bg-blue-400", "text-black", "active");
+          renderHeadlines(btn.dataset.section, searchInput.value);
+        });
+      });
+    </script>
+  </body>
+</html>
